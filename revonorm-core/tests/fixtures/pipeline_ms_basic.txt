@@ -6,7 +6,7 @@ RM500 ribu	lima ratus ribu ringgit
 Belanja RM2 juta	Belanja dua juta ringgit
 RM2 bilion untung	dua ringgit bilion untung
 Jumlah 1,000,000 orang	Jumlah satu juta orang
-Nombor 03-8888 8000	Nombor kosong tiga lapan lapan lapan lapan lapan kosong kosong kosong
+Nombor 03-8888 8000	Nombor kosong tiga, lapan lapan lapan lapan, lapan kosong kosong kosong
 Bertemu pada 15/08/2025	Bertemu pada 15/08/2025
 Mesyuarat jam 3:30 petang	Mesyuarat jam 3:30 petang
 Jam 09:00 pagi	Jam 09:00 pagi
@@ -30,7 +30,7 @@ Suhu 25C hari ini	Suhu dua lima C hari ini
 1433H	satu empat tiga tiga H
 10HB setiap tahun	satu kosong H B setiap tahun
 Berat 10.5 kg	Berat sepuluh perpuluhan lima kg
-Hubungi 012-345 6789 sekarang	Hubungi kosong satu dua tiga empat lima enam tujuh lapan sembilan sekarang
+Hubungi 012-345 6789 sekarang	Hubungi kosong satu dua, tiga empat lima, enam tujuh lapan sembilan sekarang
 Lihat www.example.com/page/2/3	Lihat w w w dot example dot com slash page slash dua slash tiga
 Kos USD50 dan EUR30	Kos lima puluh dollar dan tiga puluh euro
 No. 12, Jalan SS2/72, Petaling Jaya	No. dua belas, Jalan S S dua/tujuh puluh dua, Petaling Jaya
@@ -39,3 +39,16 @@ dial *120# now	dial star satu dua kosong hash now
 Exit 5 please	Exit lima please
 test test test test done	test test test, test done
 sambung WiFi now	sambung WiFi now
+Nombor akaun ialah 1234-5678-9012, masih aktif	Nombor akaun ialah satu dua tiga empat, lima enam tujuh lapan, sembilan kosong satu dua, masih aktif
+akaun 1234-5678 9012	akaun satu dua tiga empat, lima enam tujuh lapan, sembilan kosong satu dua
+akaun 7012345678 aktif	akaun tujuh kosong satu dua, tiga empat lima, enam tujuh lapan aktif
+No IC 900101-14-5678	No I C sembilan kosong kosong satu kosong satu, satu empat, lima enam tujuh lapan
+No IC 900101145678	No I C sembilan kosong kosong satu, kosong satu satu empat, lima enam tujuh lapan
+Hubungi 0123456789	Hubungi kosong satu dua, tiga empat lima, enam tujuh lapan sembilan
+Hubungi 03-12345678	Hubungi kosong tiga, satu dua tiga empat, lima enam tujuh lapan
+Talian 1-800-88-1234	Talian satu lapan kosong kosong, lapan lapan, satu dua tiga empat
+tahun 2020-2025	tahun dua kosong dua kosong dua kosong dua lima
+tarikh 15-08-2025	tarikh lima belas Ogos dua ribu dua puluh lima
+IC sembilan kosong kosong satu kosong satu satu empat lima enam tujuh lapan	I C sembilan kosong kosong satu kosong satu, satu empat, lima enam tujuh lapan
+Hubungi kosong satu dua tiga empat lima enam tujuh lapan sembilan ya	Hubungi kosong satu dua, tiga empat lima, enam tujuh lapan sembilan ya
+pi tiga perpuluhan satu empat satu lima sembilan dua enam	pi tiga perpuluhan satu empat satu lima sembilan dua enam

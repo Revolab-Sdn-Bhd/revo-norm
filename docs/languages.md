@@ -217,10 +217,10 @@ Malaysian IC numbers (12 digits in `YYMMDD-SS-XXXX` format) are normalized to sp
 
 ```python
 normalize_text("No IC: 901231-10-5678", language="ms")
-# "No I C: sembilan kosong satu dua tiga satu satu kosong lima enam tujuh lapan"
+# "No I C: sembilan kosong satu dua tiga satu, satu kosong, lima enam tujuh lapan"
 ```
 
-Both dashed (`901231-10-5678`) and undashed (`901231105678`) forms are recognized; the undashed form must be exactly 12 digits in the 6-2-4 grouping. Each digit is spoken individually. Disable with `disable=["ic"]`.
+Both dashed (`901231-10-5678`) and undashed (`901231105678`) forms are recognized; the undashed form must be exactly 12 digits in the 6-2-4 grouping. Each digit is spoken individually, with a comma between the 6-2-4 groups. Disable with `disable=["ic"]`.
 
 ### X-Kali Multiplier
 
@@ -509,7 +509,7 @@ Area units (`sq ft`) are not yet converted for Chinese — `1000 sq ft` stays as
 Malaysian IC numbers (12 digits in `YYMMDD-SS-XXXX` format) are normalized to spoken form:
 
 ```python
-normalize_text("No IC: 901231-10-5678", language="zh")  # 九 零 一 二 三 一 一 零 五 六 七 八
+normalize_text("No IC: 901231-10-5678", language="zh")  # 九 零 一 二 三 一, 一 零, 五 六 七 八
 ```
 
 ### Feature Toggles

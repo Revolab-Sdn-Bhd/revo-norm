@@ -172,15 +172,6 @@ pub fn spoken_x_kali(text: &str, language: &str) -> String {
     text.to_string()
 }
 
-pub fn spoken_ic(text: &str, language: &str) -> String {
-    let pack = get_pack(language);
-    text.chars()
-        .filter(|c| c.is_ascii_digit())
-        .map(|d| pack.speak_digit(d))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 pub fn spoken_hari_bulan(text: &str, language: &str) -> String {
     if let Ok(Some(c)) = RE_HARI_BULAN.captures(text) {
         let day = c.get(1).map(|m| m.as_str()).unwrap_or("0");
@@ -224,7 +215,7 @@ pub fn shared_spoken(tag: &str, text: &str, language: &str) -> Option<String> {
         "TEMPERATURE" => spoken_temperature(text, language),
         "FRACTION" => spoken_fraction(text, language),
         "X_KALI" => spoken_x_kali(text, language),
-        "IC" => spoken_ic(text, language),
+        "IC" => crate::digit_groups::speak_ic(text, language),
         "HARI_BULAN" => spoken_hari_bulan(text, language),
         "HIJRI" => spoken_hijri(text, language),
         _ => return None,

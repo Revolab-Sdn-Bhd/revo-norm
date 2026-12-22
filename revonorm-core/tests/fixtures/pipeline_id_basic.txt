@@ -14,3 +14,5 @@ tanggal 15/08/2025	tanggal 15/08/2025
 10x lipat	satu nol X lipat
 1433H	satu empat tiga tiga H
 pada 18/6/2025	pada 18/6/2025
+rekening 1234-5678-9012	rekening satu dua tiga empat, lima enam tujuh delapan, sembilan nol satu dua
+hubungi 0812-3456-7890	hubungi nol delapan satu dua, tiga empat lima enam, tujuh delapan sembilan nol

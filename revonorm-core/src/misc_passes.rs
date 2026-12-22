@@ -91,6 +91,7 @@ static DIGIT_WORDS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
         "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty",
         "sixty", "seventy", "eighty", "ninety",
         "hundred", "thousand", "million", "billion", "point",
+        "零", "一", "二", "三", "四", "五", "六", "七", "八", "九",
     ]
     .into_iter()
     .collect()

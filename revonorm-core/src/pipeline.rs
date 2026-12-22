@@ -151,6 +151,11 @@ pub fn normalize_with(
         out
     };
 
+    // Digit readouts (accounts, cards, long runs): grouped before the language
+    // pass, which would drop the dashes and lose the grouping (en speaks them
+    // as "dash", so dashed numbers are left to it).
+    let out = crate::digit_groups::expand_readouts(&out, &code);
+
     // Step 5 (python): stash placeholders as pure-alpha tokens so language
     // normalizers (mixed-alnum, number passes) cannot touch them.
     let (out, stash) = stash_placeholders(&out);

@@ -11,6 +11,7 @@
 //! Milestone 1: Malay path. en/id/zh/zh_my return a not-ported error until
 //! their milestones land — never a silent Malay fallback.
 
+pub mod digit_groups;
 pub mod entities;
 pub mod options;
 pub mod pron;
