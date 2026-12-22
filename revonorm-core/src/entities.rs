@@ -108,7 +108,7 @@ static RE_URL: LazyLock<Regex> = LazyLock::new(|| {
 static RE_EMAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b").unwrap()
 });
-static RE_PHONE: LazyLock<Regex> = LazyLock::new(|| {
+pub(crate) static RE_PHONE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?<!\w)(?:\+?6?01\d[-\s]?\d{3,4}[-\s]?\d{4}|\+?6?0\d[-\s]?\d{4}[-\s]?\d{4}|1[-\s]?[348]00[-\s]?\d{2}[-\s]?\d{4}|154\d{2})(?!\w)").unwrap()
 });
 static RE_VERSION: LazyLock<Regex> =
@@ -293,16 +293,7 @@ fn convert_to_spoken(e: &Entity, language: &str) -> String {
         return spoken;
     }
     match e.kind {
-        EntityType::Phone => {
-            // python: strip space/-/+ then speak every digit
-            let pack = get_pack(language);
-            e.text
-                .chars()
-                .filter(|c| c.is_ascii_digit())
-                .map(|d| pack.speak_digit(d))
-                .collect::<Vec<_>>()
-                .join(" ")
-        }
+        EntityType::Phone => crate::digit_groups::speak_phone(&e.text, language),
         EntityType::Currency => spoken_currency(&e.text, language),
         EntityType::Time => spoken_time(&e.text, language),
         EntityType::Url => spoken_url(&e.text, language),

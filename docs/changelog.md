@@ -2,6 +2,16 @@
 
 All notable changes to revo-norm are documented here.
 
+## Unreleased
+
+### Fixed
+
+- **Digit readouts keep their grouping**: account, card, phone and IC numbers now put a comma between digit groups (`1234-5678-9012` → `satu dua tiga empat, lima enam tujuh lapan, sembilan kosong satu dua`). Previously the separators were dropped. English still speaks written dashes as "dash"; its IC, phone and undashed numbers, which had no separator, get the commas. IC is always 6-2-4, phone grouping no longer depends on how the number was typed, and undashed runs of 7+ digits are split into groups of up to four.
+- Digits already spelled out as words (7 or more, no punctuation) get the same comma grouping.
+- English reads spaced card numbers (`4111 1111 1111 1111`) digit by digit instead of as "four thousand, one hundred and eleven eleven ...".
+- `add_random_commas` no longer re-splits digit runs that are already grouped.
+- Chinese digit readouts no longer get a stray comma inside repeated digits (`8888`).
+
 ## v1.1.4 (Current)
 
 **#72 fixed the script's paths but not the step that runs it — the engine doesn't change.** The publish job still invoked `python scripts/normalize_wheels.py` with `working-directory: revonorm-core`, so all five OS matrix jobs looked for `revonorm-core/scripts/normalize_wheels.py`, hit ENOENT, and exited before normalizing — PyPI 1.1.3 burned as partial #4, shipping the same raw docker wheels. This patch ships the complete, canonicalized wheel set that 1.1.2 promised and 1.1.3 failed to deliver.

@@ -179,6 +179,7 @@ def add_random_commas(
 
     # Pre-compute digit-word runs: 2+ consecutive digit words (e.g. number expansions)
     in_digit_run = [False] * len(words)
+    pre_grouped = [False] * len(words)
     i = 0
     while i < len(words):
         if _is_digit_word(words[i]):
@@ -187,8 +188,12 @@ def add_random_commas(
                 i += 1
             run_len = i - start
             if run_len >= 2:
+                # A comma inside the run means it is already grouped (IC 6-2-4,
+                # phone, account): keep those groups, never re-split them.
+                already_grouped = any("," in w for w in words[start : i - 1])
                 for j in range(start, i):
                     in_digit_run[j] = True
+                    pre_grouped[j] = already_grouped
         else:
             i += 1
 
@@ -210,6 +215,8 @@ def add_random_commas(
 
         # Within digit-word runs: insert comma every digit_group_size words
         if in_digit_run[i]:
+            if pre_grouped[i]:
+                continue
             digit_count += 1
             if digit_count >= digit_group_size and i + 1 < len(words) and in_digit_run[i + 1]:
                 new_words.append(",")

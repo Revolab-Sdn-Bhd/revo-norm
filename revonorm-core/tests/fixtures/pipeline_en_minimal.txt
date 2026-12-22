@@ -18,3 +18,9 @@ version 3.14.159	version three point fourteen point one hundred and fifty-nine
 No. 5 Jalan Bukit	No. five Jalan Bukit
 On 8/15/2025 we ship	On 8/15/2025 we ship
 Visit www.revo.ai	Visit w w w dot revo dot ai
+account 1234-5678-9012 is active	account one two three four dash five six seven eight dash nine zero one two is active
+IC 900101-14-5678	IC nine zero zero one zero one dash one four dash five six seven eight
+card 4111 1111 1111 1111	card four one one one, one one one one, one one one one, one one one one
+call 012-345 6789	call zero one two, three four five, six seven eight nine
+from 2020-2025	from two zero two zero dash two zero two five
+account one two three four five six seven eight nine zero one	account one two three four, five six seven eight, nine zero one

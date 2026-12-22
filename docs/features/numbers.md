@@ -295,15 +295,24 @@ normalize_text("1,000,000", language="zh")
 
 ## Dashed Digit Sequences
 
-Phone numbers and similar dashed-digit sequences are spoken digit-by-digit:
+Phone, account and card numbers are spoken digit-by-digit, with a comma between groups so TTS pauses there. Written groups are kept; IC numbers are always 6-2-4, and phone numbers get the same grouping however they were typed:
 
 ```python
 normalize_text("call 03-1234-5678", language="en")
-# "call zero three one two three four five six seven eight"
+# "call zero three, one two three four, five six seven eight"
 
 normalize_text("hubungi 03-1234-5678", language="ms")
-# "hubungi kosong tiga satu dua tiga empat lima enam tujuh lapan"
+# "hubungi kosong tiga, satu dua tiga empat, lima enam tujuh lapan"
+
+normalize_text("Nombor akaun 1234-5678-9012", language="ms")
+# "Nombor akaun satu dua tiga empat, lima enam tujuh lapan, sembilan kosong satu dua"
 ```
+
+Digits already spelled out as words (`sembilan kosong kosong satu ...`, 7 or more with no punctuation) get the same grouping.
+
+English speaks the dashes in account numbers and other dashed numbers as "dash" (`1234-5678` → "one two three four dash five six seven eight") instead of a comma.
+
+Undashed runs of 7+ digits are split into even groups of up to four (10 digits read 4-3-3); Chinese still reads those as cardinals. Dates, year ranges (`2020-2025`) and dashed numbers under 7 digits (`3-10`, `03-8888`) are not grouped.
 
 ## Digit Words
 
