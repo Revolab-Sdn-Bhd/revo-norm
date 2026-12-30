@@ -241,11 +241,10 @@ def add_random_commas(
                 if rng.random() < chance:
                     new_words.append(",")
                     word_count = 0
-            elif word_count >= max_words:
-                # Force comma if max words reached (but still check for upcoming punctuation)
-                if not upcoming_punctuation and i < len(words) - 3:
-                    new_words.append(",")
-                    word_count = 0
+            elif word_count >= max_words and not upcoming_punctuation and i < len(words) - 3:
+                # Force comma if max words reached (no upcoming punctuation)
+                new_words.append(",")
+                word_count = 0
 
     return " ".join(new_words).replace(" ,", ",")
 

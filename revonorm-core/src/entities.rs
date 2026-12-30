@@ -103,7 +103,10 @@ pub struct Entity {
 }
 
 static RE_URL: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(?:https?://|ftp://|www\.)[^\s]+|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/[^\s]*)?|\b[A-Za-z0-9-]+\.[A-Za-z]{2,}(?:/[^\s]*)?").unwrap()
+    // bare domains take every dot-separated label so "u.com.my" is one URL,
+    // not "u.com" plus a stray ".my" (issue #81); the final label must still
+    // be letters, so dotted numbers ("3.14.159") never match.
+    Regex::new(r"(?i)(?:https?://|ftp://|www\.)[^\s]+|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/[^\s]*)?|\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?:/[^\s]*)?").unwrap()
 });
 static RE_EMAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b").unwrap()
@@ -518,6 +521,40 @@ pub fn spoken_date(date: &str, language: &str) -> String {
             .unwrap_or(month_num);
         return format!("{day} {month} {year}");
     }
+    // Textual-month dates (issue #81): "30 December 2026" / "December 30,
+    // 2026" — the numbers become words, the month text stays as written.
+    // zh keeps its numeric date formats; English months in zh text pass
+    // through untouched.
+    if !matches!(language, "zh" | "zh_my") {
+        const MONTH_WORD: &str = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
+        let speak_year = |y: u128| -> String {
+            if language == "en" && (1000..=2099).contains(&y) {
+                crate::normalize_en::render_year(y)
+            } else {
+                cardinal_for(y, language)
+            }
+        };
+        let dmy = fancy_regex::Regex::new(&format!(
+            r"(?i)^\s*(\d{{1,2}})\s+({MONTH_WORD})[a-z]*\.?\s+(\d{{4}})\s*$"
+        ))
+        .unwrap();
+        if let Ok(Some(c)) = dmy.captures(date) {
+            let day = cardinal_for(c[1].parse().unwrap_or(0), language);
+            let month = c[2].trim_end_matches('.').to_string();
+            let year = speak_year(c[3].parse().unwrap_or(0));
+            return format!("{day} {month} {year}");
+        }
+        let mdy = fancy_regex::Regex::new(&format!(
+            r"(?i)^\s*({MONTH_WORD})[a-z]*\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})\s*$"
+        ))
+        .unwrap();
+        if let Ok(Some(c)) = mdy.captures(date) {
+            let month = c[1].trim_end_matches('.').to_string();
+            let day = cardinal_for(c[2].parse().unwrap_or(0), language);
+            let year = speak_year(c[3].parse().unwrap_or(0));
+            return format!("{month} {day} {year}");
+        }
+    }
     date.to_string()
 }
 
@@ -700,4 +737,42 @@ fn spoken_time(text: &str, language: &str) -> String {
         return out;
     }
     text.to_string()
+}
+
+#[cfg(test)]
+mod issue81_tests {
+    use super::{extract, restore};
+    use crate::entities::EntityType;
+
+    #[test]
+    fn multi_label_domains_are_one_url() {
+        let (protected, entities) = extract("Layari u.com.my ya");
+        assert_eq!(entities.len(), 1);
+        assert_eq!(entities[0].kind, EntityType::Url);
+        assert_eq!(entities[0].text, "u.com.my");
+        assert_eq!(restore(&protected, &entities, "ms"), "Layari u dot com dot my ya");
+    }
+
+    #[test]
+    fn dotted_numbers_are_not_urls() {
+        let (_, entities) = extract("versi 3.14.159");
+        assert!(entities.iter().all(|e| e.kind != EntityType::Url));
+    }
+
+    #[test]
+    fn textual_month_dates_speak_their_numbers() {
+        use super::speak_entity;
+        assert_eq!(
+            speak_entity(EntityType::Date, "30 December 2026", "ms").unwrap(),
+            "tiga puluh December dua ribu dua puluh enam"
+        );
+        assert_eq!(
+            speak_entity(EntityType::Date, "30 December 2026", "en").unwrap(),
+            "thirty December twenty twenty-six"
+        );
+        assert_eq!(
+            speak_entity(EntityType::Date, "December 30, 2026", "en").unwrap(),
+            "December thirty twenty twenty-six"
+        );
+    }
 }

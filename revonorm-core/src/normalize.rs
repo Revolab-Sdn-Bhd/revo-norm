@@ -107,6 +107,17 @@ static RE_ADJACENT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?<!\S)(\d+(?:\s+\d+)+)(?=[\s.,!?]|$)").unwrap());
 static RE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b\d+\b").unwrap());
 static RE_ALNUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[\w-]+\b").unwrap());
+// One dash between two 1-2 digit numbers is a range ("3-5 hari" ->
+// "tiga hingga lima hari"), never a glued number. The guards keep it away
+// from decimals/comma numbers and further digits or dashes on either side
+// (phones, readouts, years, dates like 15-08-2025) — those keep their own
+// paths.
+static RE_SMALL_RANGE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?<![\d.,-])(\d{1,2})-(\d{1,2})(?![\d.-]|,\d)").unwrap());
+// Title abbreviations expanded by the pronunciation layer keep a stray
+// period ("Dr." -> "Doktor. Lim"); drop it when a name follows.
+static RE_TITLE_DOT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\b(doktor|profesor|haji|hajah|dato|datin|datuk)\.(?=\s)").unwrap());
 
 fn parse_num(s: &str) -> u128 {
     s.replace(',', "").parse().unwrap_or(0)
@@ -326,8 +337,18 @@ fn normalize_mixed_alnum(token: &str) -> String {
 
 /// Full pipeline, same order as python normalize_malay.
 pub fn normalize_malay(text: &str) -> String {
-    let t = expand_k_suffix(text);
+    let t = RE_TITLE_DOT.replace_all(text, "$1").into_owned();
+    let t = expand_k_suffix(&t);
     let t = normalize_dates(&t);
+    // number ranges after dates (15-08-2025 is already words) and before
+    // the dashed-digit pass (which glues "3-5" into 35).
+    let t = RE_SMALL_RANGE.replace_all(&t, |c: &fancy_regex::Captures<str>| {
+        format!(
+            "{} hingga {}",
+            to_cardinal(parse_num(&c[1])),
+            to_cardinal(parse_num(&c[2]))
+        )
+    });
     let t = normalize_currency(&t);
     let t = normalize_times(&t);
 
@@ -379,4 +400,58 @@ pub fn normalize_malay(text: &str) -> String {
         normalize_mixed_alnum(c.get(0).map(|m| m.as_str()).unwrap_or(""))
     })
     .into_owned()
+}
+
+#[cfg(test)]
+mod issue81_tests {
+    use super::normalize_malay;
+
+    #[test]
+    fn small_number_dash_is_a_range() {
+        assert_eq!(normalize_malay("3-5 hari"), "tiga hingga lima hari");
+        assert_eq!(normalize_malay("10-20 orang"), "sepuluh hingga dua puluh orang");
+    }
+
+    #[test]
+    fn longer_dashed_groups_keep_their_paths() {
+        // phones/readouts/ICs/dates/years never become ranges
+        for (input, expected) in [
+            ("03-8888", "kosong tiga lapan lapan lapan lapan"),
+            ("2020-2025", "dua kosong dua kosong dua kosong dua lima"),
+            ("15-08-2025", "lima belas Ogos dua ribu dua puluh lima"),
+            // decimals on either side go to the decimal pass, not the range
+            ("3.5-4.5", "tiga perpuluhan lima-empat perpuluhan lima"),
+        ] {
+            assert_eq!(normalize_malay(input), expected);
+        }
+    }
+
+    #[test]
+    fn expanded_titles_drop_the_stray_period() {
+        assert_eq!(normalize_malay("Doktor. Lim"), "Doktor Lim");
+        assert_eq!(normalize_malay("Profesor. Aya"), "Profesor Aya");
+        // sentence-final period stays (it ends the sentence)
+        assert_eq!(normalize_malay("Terima kasih, Doktor."), "Terima kasih, Doktor.");
+    }
+}
+
+#[cfg(test)]
+mod issue81_pipeline_tests {
+    use crate::pipeline::normalize;
+
+    #[test]
+    fn dashed_date_next_to_a_duration_word_is_not_a_range() {
+        // pre-existing quirk, unchanged by the range rule: the duration
+        // pass claims "2025 jam" first, so the date fragments fall to the
+        // dashed-digit path exactly as before — never into range words.
+        assert_eq!(
+            normalize("Bertemu 15-08-2025 jam 3 petang", "ms", "").unwrap(),
+            "Bertemu seratus lima puluh lapan dua ribu dua puluh lima jam tiga petang"
+        );
+        // without the duration word the date still speaks as a date
+        assert_eq!(
+            normalize("Bertemu 15-08-2025", "ms", "").unwrap(),
+            "Bertemu lima belas Ogos dua ribu dua puluh lima"
+        );
+    }
 }
