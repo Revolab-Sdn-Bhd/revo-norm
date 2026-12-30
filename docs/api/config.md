@@ -25,6 +25,7 @@ All boolean fields default to `True` (standard profile).
 | `elongated` | `bool` | `True` | Normalize elongated words (soooo to so) |
 | `malay_local` | `bool` | `True` | Enable Malay-specific local features |
 | `special_chars` | `bool` | `True` | Replace special characters (& to and, % to percent/peratus) |
+| `exclamation` | `bool` | `True` | Drop `!` from the output; `False` keeps it (`Hai!` stays `Hai!`) |
 | `pronunciation_overrides` | `bool` | `True` | Apply pronunciation overrides (legacy word-level corrections) |
 | `sound_words` | `list[str]` | `[]` | Sound words to remove or replace (e.g., `[laughter]`, `[applause]`) |
 | `strip_bracketed` | `bool` | `False` | Strip all `[...]` content from text (enabled in aggressive profile) |

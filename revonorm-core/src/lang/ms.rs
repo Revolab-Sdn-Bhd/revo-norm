@@ -14,6 +14,7 @@ pub fn pack() -> &'static LanguagePack {
             ('=', "equals".to_string()),
             ('@', "at".to_string()),
             ('#', "hash".to_string()),
+            ('/', "slash".to_string()),
             ('*', String::new()), // dropped silently (en/ms scope)
             ('%', "peratus".to_string()),
             ('$', "dollar".to_string()),
@@ -31,6 +32,7 @@ pub fn pack() -> &'static LanguagePack {
         symbol_words_multi: [
             ("EUR", "euro".to_string()),
             ("GBP", "pound".to_string()),
+            ("C#", "C sharp".to_string()),
         ]
         .into_iter()
         .collect(),

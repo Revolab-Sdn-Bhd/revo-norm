@@ -46,6 +46,7 @@ class Config:
     elongated: bool = True
     malay_local: bool = True
     special_chars: bool = True
+    exclamation: bool = True
     pronunciation_overrides: bool = True
     pronunciation_profile: str = "builtin"
     pronunciations: dict = {}
@@ -117,6 +118,7 @@ class Feature(str, Enum):
     DATES = "dates"
     TIMES = "times"
     SPECIAL_CHARS = "special_chars"
+    EXCLAMATION = "exclamation"
     SOUND_WORDS = "sound_words"
 
 
@@ -402,10 +404,10 @@ def _config_to_options(config=None, profile=None, disable=None):
         profile = getattr(config, "_profile_name", None) or profile
         off = [
             f for f in (
-                "abbreviations", "acronyms", "dates", "elongated", "fractions",
-                "hari_bulan", "hijri", "ic", "malay_local", "measurements",
-                "pronunciation_overrides", "special_chars", "temperature",
-                "times", "x_kali",
+                "abbreviations", "acronyms", "dates", "elongated",
+                "exclamation", "fractions", "hari_bulan", "hijri", "ic",
+                "malay_local", "measurements", "pronunciation_overrides",
+                "special_chars", "temperature", "times", "x_kali",
             )
             if not getattr(config, f, True)
         ]

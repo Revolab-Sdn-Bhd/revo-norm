@@ -14,7 +14,7 @@ The `expand_acronym()` function applies rules in priority order:
 2. **Preserved as-is** -- certain acronyms are kept unchanged (e.g., `NASA`).
 3. **Always split** -- specific tech acronyms are always split letter-by-letter.
 4. **Always spell** -- Malaysian university/org acronyms that must be spelled out.
-5. **Pronounceable word** -- 4+ letter acronyms with 30-60% vowel density are pronounced as words.
+5. **Pronounceable word** -- 4+ letter acronyms with two or more vowels (at most 60% vowel density) are pronounced as words.
 6. **C-V-C pattern** -- consonant-vowel-consonant tail pattern (e.g., `JSON` → `J son`).
 7. **Default** -- split all letters.
 
@@ -60,19 +60,21 @@ These Malaysian university and organization acronyms are always spelled letter-b
 
 ### Pronounceable Word Detection
 
-For 4+ letter acronyms not in any special list, the system checks vowel density. If 30-60% of the letters are vowels and the word has consonants, it's treated as a pronounceable word and converted to lowercase:
+For 4+ letter acronyms not in any special list, the system checks vowel density. If the word has two or more vowels, at most 60% vowel density, and consonants, it's treated as a pronounceable word (a word typed in caps) and converted to lowercase:
 
-| Acronym  | Vowel Ratio | Output      |
+| Acronym  | Vowels      | Output      |
 |----------|-------------|-------------|
-| MARA     | 50%         | mara        |
-| JAKIM    | 40%         | jakim       |
-| FELDA    | 40%         | felda       |
-| BERNAMA  | 43%         | bernama     |
-| PETRONAS | 38%         | petronas    |
-| FINAS    | 40%         | finas       |
-| RAPID    | 40%         | rapid       |
-| BERNAS   | 33%         | bernas      |
-| PTPTN    | 0%          | P T P T N   |
+| MARA     | 2           | mara        |
+| JAKIM    | 2           | jakim       |
+| FELDA    | 2           | felda       |
+| BERNAMA  | 3           | bernama     |
+| PETRONAS | 3           | petronas    |
+| FINAS    | 2           | finas       |
+| RAPID    | 2           | rapid       |
+| BERNAS   | 2           | bernas      |
+| PROJECT  | 2           | project     |
+| PTPTN    | 0           | P T P T N   |
+| JSON     | 1           | J son       |
 
 ### C-V-C Pattern (Generalized Rule)
 

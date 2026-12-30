@@ -116,6 +116,7 @@ These are the boolean fields on the `Config` object that can be passed in the `d
 | `elongated` | Elongated word normalization (`celakaaa` -> `celaka`) |
 | `malay_local` | Malay-specific local features |
 | `special_chars` | Special character replacement (`&` -> `and`, `@` -> `at`) |
+| `exclamation` | Exclamation mark drop (`Hai!` -> `Hai`); disable to keep `!` for emphasis-aware TTS |
 | `pronunciation_overrides` | Legacy pronunciation override patterns |
 
 ### Examples
