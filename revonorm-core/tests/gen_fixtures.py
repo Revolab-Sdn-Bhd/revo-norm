@@ -45,6 +45,10 @@ CASES = {
         "IC sembilan kosong kosong satu kosong satu satu empat lima enam tujuh lapan",
         "Hubungi kosong satu dua tiga empat lima enam tujuh lapan sembilan ya",
         "pi tiga perpuluhan satu empat satu lima sembilan dua enam",
+        # issue #81 snapshot contract
+        "data 5G", "5G/4G", "3-5 hari", "3-5 days", "RM45-RM60", "100Mbps",
+        "1.5TB", "24/7", "u.com.my", "RM45/bulan", "30 December 2026",
+        "Hello! How are you?", "Dr. Lim",
     ],
     "id": [
         "Harga Rp1.500.000 saja", "Saldo Rp5.670,23 hari ini",
@@ -65,6 +69,10 @@ CASES = {
         "account 1234-5678-9012 is active", "IC 900101-14-5678",
         "card 4111 1111 1111 1111", "call 012-345 6789", "from 2020-2025",
         "account one two three four five six seven eight nine zero one",
+        # issue #81 snapshot contract
+        "data 5G", "5G/4G", "3-5 hari", "3-5 days", "RM45-RM60", "100Mbps",
+        "1.5TB", "24/7", "u.com.my", "RM45/bulan", "30 December 2026",
+        "Hello! How are you?", "Dr. Lim",
     ],
     "zh": [
         "价格是RM50", "温度25C", "百分之50", "现在3:30 pm",

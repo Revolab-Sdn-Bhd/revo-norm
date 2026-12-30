@@ -120,6 +120,17 @@ pub fn normalize_with(
     // Step 1c-2 (python): digit-by-digit contexts (exit 5, iPhone 15).
     out = crate::misc_passes::expand_digit_contexts(&out, &code);
 
+    // Step 1d (issue #81): rate slashes and currency ranges, before entity
+    // extraction claims the amounts ("RM45/bulan" -> "RM45 sebulan",
+    // "RM45-RM60" -> "RM45 hingga RM60").
+    if code == "ms" {
+        out = crate::misc_passes::expand_per_time_slash(&out);
+    }
+    if matches!(code.as_str(), "ms" | "en") {
+        let range_word = if code == "en" { "to" } else { "hingga" };
+        out = crate::misc_passes::expand_currency_ranges(&out, range_word);
+    }
+
     // Step 3 (python): entity extraction — gated types only fire when their
     // feature is on (python: temperature -> TEMPERATURE, fractions ->
     // FRACTION/ADDRESS_SLASH, ...); URL/EMAIL/PHONE/VERSION/CURRENCY always.

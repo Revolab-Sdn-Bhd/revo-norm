@@ -88,6 +88,12 @@ static RE_COMMA_NUM: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b\d{1,3}(?:,\d{3})+\b").unwrap());
 static RE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b\d+\b").unwrap());
 static RE_ALNUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[\w-]+\b").unwrap());
+// One dash between two 1-2 digit numbers is a range ("3-5 days" ->
+// "three to five days"), not "three dash five". Guards mirror the ms rule:
+// decimals, comma numbers and further digits or dashes on either side
+// (phones, readouts, years, dates) stay out.
+static RE_SMALL_RANGE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?<![\d.,-])(\d{1,2})-(\d{1,2})(?![\d.-]|,\d)").unwrap());
 static RE_TIME_HOUR_ONLY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\b(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)\b").unwrap());
 static RE_TIME_NO_MERIDIAN: LazyLock<Regex> = LazyLock::new(|| {
@@ -195,6 +201,15 @@ pub fn normalize_english(text: &str) -> String {
     let t = RE_DECIMAL.replace_all(&t, |c: &fancy_regex::Captures<str>| {
         let fw = c[2].chars().map(|d| cardinal(d.to_digit(10).unwrap_or(0) as u128)).collect::<Vec<_>>().join(" ");
         format!("{} point {fw}", cardinal(parse_num(&c[1])))
+    });
+    // number ranges after dates and before the dashed-digit pass
+    // ("3-5 days" -> "three to five days", not "three dash five").
+    let t = RE_SMALL_RANGE.replace_all(&t, |c: &fancy_regex::Captures<str>| {
+        format!(
+            "{} to {}",
+            cardinal(parse_num(&c[1])),
+            cardinal(parse_num(&c[2]))
+        )
     });
     let t = RE_DASHED.replace_all(&t, |c: &fancy_regex::Captures<str>| {
         c[1].chars().map(|ch| if ch == '-' { "dash".to_string() } else { digit_word(ch).to_string() }).collect::<Vec<_>>().join(" ")
@@ -357,7 +372,6 @@ pub fn apply_pronunciation_overrides(text: &str, language: &str) -> String {
         for (pat, spoken) in [
             (r"(?i)(\d+)\s*mg\b", "milligram"),
             (r"(?i)(\d+)\s*kg\b", "kilogram"),
-            (r"(?i)(\d+)\s*GB\b", "gigabyte"),
         ] {
             if let Ok(re) = fancy_regex::Regex::new(pat) {
                 out = re.replace_all(&out, format!("$1 {spoken}")).into_owned();
@@ -373,4 +387,27 @@ pub fn apply_pronunciation_overrides(text: &str, language: &str) -> String {
         out = re.replace_all(&out, format!("{no_word} ")).into_owned();
     }
     out
+}
+
+#[cfg(test)]
+mod issue81_tests {
+    use super::normalize_english;
+
+    #[test]
+    fn small_number_dash_is_a_range() {
+        assert_eq!(normalize_english("3-5 days"), "three to five days");
+        assert_eq!(normalize_english("pages 3-10"), "pages three to ten");
+    }
+
+    #[test]
+    fn longer_dashed_groups_stay_dash_read() {
+        assert_eq!(
+            normalize_english("call 03-8888 now"),
+            "call zero three dash eight eight eight eight now"
+        );
+        assert_eq!(
+            normalize_english("from 2020-2025"),
+            "from two zero two zero dash two zero two five"
+        );
+    }
 }

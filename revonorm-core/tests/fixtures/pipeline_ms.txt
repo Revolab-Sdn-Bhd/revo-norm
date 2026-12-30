@@ -21,8 +21,8 @@ Jam 3 petang	Jam tiga petang
 Jumpa jam 7 malam	Jumpa jam tujuh malam
 John & Jane	John and Jane
 Important * note	Important note
-Pasti!	Pasti
-Wow!!! Bagus	Wow Bagus
+Pasti!	Pasti!
+Wow!!! Bagus	Wow!! Bagus
 Guna 5km dan 2kg	Guna lima kilometer dan dua kilogram
 Separuh daripada 3/4 bahagian	Separuh daripada tiga per empat bahagian
 10x ganda	sepuluh kali ganda
@@ -52,3 +52,16 @@ tarikh 15-08-2025	tarikh lima belas Ogos dua ribu dua puluh lima
 IC sembilan kosong kosong satu kosong satu satu empat lima enam tujuh lapan	I C sembilan kosong kosong satu kosong satu, satu empat, lima enam tujuh lapan
 Hubungi kosong satu dua tiga empat lima enam tujuh lapan sembilan ya	Hubungi kosong satu dua, tiga empat lima, enam tujuh lapan sembilan ya
 pi tiga perpuluhan satu empat satu lima sembilan dua enam	pi tiga perpuluhan satu empat satu lima sembilan dua enam
+data 5G	data lima G
+5G/4G	lima G, empat G
+3-5 hari	tiga hingga lima hari
+3-5 days	tiga hingga lima days
+RM45-RM60	empat puluh lima ringgit hingga enam puluh ringgit
+100Mbps	seratus megabit sesaat
+1.5TB	satu perpuluhan lima terabyte
+24/7	dua puluh empat tujuh
+u.com.my	u dot com dot my
+RM45/bulan	empat puluh lima ringgit sebulan
+30 December 2026	tiga puluh December dua ribu dua puluh enam
+Hello! How are you?	Hello! How are you?
+Dr. Lim	Doktor Lim

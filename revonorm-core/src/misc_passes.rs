@@ -79,6 +79,35 @@ pub fn normalize_elongated(text: &str) -> String {
         .join(" ")
 }
 
+// --- issue #81 prepasses (before entity extraction) -------------------------
+
+/// Dash between two currency amounts is a range: "RM45-RM60" ->
+/// "RM45 hingga RM60". Without this the dash dies in the acronym
+/// letter-hyphen split, so the caller hears two amounts and no range word.
+static RE_CURRENCY_RANGE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?<=\d)[ \t]*-[ \t]*(?=(?:RM|MYR|USD|EUR|GBP|IDR|RP|\$|£|€))").unwrap()
+});
+
+pub fn expand_currency_ranges(text: &str, range_word: &str) -> String {
+    RE_CURRENCY_RANGE
+        .replace_all(text, format!(" {range_word} "))
+        .into_owned()
+}
+
+/// A slash from a number into a Malay calendar word is a rate:
+/// "RM45/bulan" -> "RM45 sebulan". Runs before currency extraction so the
+/// amount and the rate word come out as one spoken phrase.
+static RE_PER_TIME_SLASH: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(?<=\d)[ \t]*/[ \t]*(hari|minggu|bulan|tahun)\b").unwrap());
+
+pub fn expand_per_time_slash(text: &str) -> String {
+    RE_PER_TIME_SLASH
+        .replace_all(text, |c: &fancy_regex::Captures<str>| {
+            format!(" se{}", c[1].to_lowercase())
+        })
+        .into_owned()
+}
+
 /// python tts_utils._DIGIT_WORDS — words that make repeated-word comma
 /// insertion skip (digit sequences must not gain commas).
 static DIGIT_WORDS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
@@ -125,4 +154,38 @@ pub fn insert_comma_repeated(text: &str, min_repeat: usize) -> String {
         format!("{head}, {}", words[words.len() - 1])
     })
     .into_owned()
+}
+
+#[cfg(test)]
+mod issue81_tests {
+    use super::{expand_currency_ranges, expand_per_time_slash};
+
+    #[test]
+    fn currency_ranges_get_the_range_word() {
+        assert_eq!(expand_currency_ranges("RM45-RM60", "hingga"), "RM45 hingga RM60");
+        assert_eq!(expand_currency_ranges("RM45 - RM60", "to"), "RM45 to RM60");
+        assert_eq!(expand_currency_ranges("USD5-USD6", "to"), "USD5 to USD6");
+    }
+
+    #[test]
+    fn dash_before_other_things_is_not_a_currency_range() {
+        for t in ["03-8888", "1-800-88-1234", "-RM20,000", "2025-08-15"] {
+            assert_eq!(expand_currency_ranges(t, "hingga"), t);
+        }
+    }
+
+    #[test]
+    fn slash_into_calendar_word_is_a_rate() {
+        assert_eq!(expand_per_time_slash("RM45/bulan"), "RM45 sebulan");
+        assert_eq!(expand_per_time_slash("RM100 / hari"), "RM100 sehari");
+        assert_eq!(expand_per_time_slash("RM250/minggu"), "RM250 seminggu");
+        assert_eq!(expand_per_time_slash("RM1200/tahun"), "RM1200 setahun");
+    }
+
+    #[test]
+    fn slash_between_digits_is_not_a_rate() {
+        for t in ["15/08/2025", "3/4 bahagian", "24/7", "Jalan SS2/72"] {
+            assert_eq!(expand_per_time_slash(t), t);
+        }
+    }
 }

@@ -64,7 +64,9 @@ pub fn pack() -> &'static LanguagePack {
         ]
         .into_iter()
         .collect(),
-        drops_exclamation: true,
+        // "!" kept: the pause it gives the voice is wanted (issue #81);
+        // id/zh already kept it.
+        drops_exclamation: false,
         distance_units: [
             ("km", "kilometers"), ("m", "meters"), ("cm", "centimeters"),
             ("mm", "millimeters"), ("ft", "feet"), ("in", "inches"),

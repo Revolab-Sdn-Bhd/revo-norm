@@ -24,3 +24,16 @@ card 4111 1111 1111 1111	card four one one one, one one one one, one one one one
 call 012-345 6789	call zero one two, three four five, six seven eight nine
 from 2020-2025	from two zero two zero dash two zero two five
 account one two three four five six seven eight nine zero one	account one two three four, five six seven eight, nine zero one
+data 5G	data five G
+5G/4G	five G/four G
+3-5 hari	three to five hari
+3-5 days	three to five days
+RM45-RM60	forty-five ringgit to sixty ringgit
+100Mbps	one zero zero M B P S
+1.5TB	one.five T B
+24/7	twenty-four/seven
+u.com.my	u dot com dot my
+RM45/bulan	forty-five ringgit/bulan
+30 December 2026	30 December 2026
+Hello! How are you?	Hello! How are you?
+Dr. Lim	doctor Lim

@@ -57,6 +57,23 @@ static RE_HIJRI: LazyLock<Regex> =
 /// becomes "lima K M". Values spoken via the malay cardinal engine (ms
 /// milestone); units via the pack tables.
 pub fn normalize_measurements(text: &str, language: &str) -> String {
+    let zh = matches!(language, "zh" | "zh_my");
+    // Issue #81: a single digit 2-6 with a capital G is a mobile network
+    // generation ("5G"), not grams — grams are written lowercase "g". Must
+    // run before the weight table so it never sees "5G" as 5 grams.
+    let text = if zh {
+        text.to_string()
+    } else {
+        expand_mobile_generations(text, language)
+    };
+    // Issue #81: data rates ("100Mbps") and storage sizes ("1.5TB"). The
+    // case-sensitive b/B split (bit/byte) only applies to latin text; id
+    // keeps its own dotted-number conventions, so ms/en only.
+    let text = if matches!(language, "ms" | "en") {
+        normalize_data_units(&text, language)
+    } else {
+        text
+    };
     let pack = get_pack(language);
     let speak = |v: &str| -> String {
         let cleaned = v.replace(',', ".");
@@ -105,11 +122,96 @@ pub fn normalize_measurements(text: &str, language: &str) -> String {
         .into_owned()
     };
 
-    let out = sub_units(&RE_DISTANCE, &pack.distance_units, text.to_string());
+    let out = sub_units(&RE_DISTANCE, &pack.distance_units, text);
     let out = sub_units(&RE_VOLUME, &pack.volume_units, out);
     let out = sub_units(&RE_WEIGHT, &pack.weight_units, out);
     let out = sub_units(&RE_DURATION, &pack.duration_units, out);
     sub_units(&RE_AREA, &pack.area_units, out)
+}
+
+// --- mobile generations + data units (issue #81) ----------------------------
+
+/// One generation token, or several joined by slashes as a list:
+/// "data 5G" -> "data lima G", "5G/4G" -> "lima G, empat G". Capital G only,
+/// with at most one space before it; lowercase "5g" stays a weight for the
+/// unit table.
+static RE_GEN_RUN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?<![A-Za-z0-9])[2-6] ?G(?:/[2-6] ?G)*(?![A-Za-z0-9])").unwrap());
+
+pub fn expand_mobile_generations(text: &str, language: &str) -> String {
+    RE_GEN_RUN
+        .replace_all(text, |c: &fancy_regex::Captures<str>| {
+            c[0]
+                .split('/')
+                .map(|tok| {
+                    let digit = tok.as_bytes()[0] - b'0';
+                    format!("{} G", cardinal_for(digit as u128, language))
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .into_owned()
+}
+
+/// Value for a data unit: integers as cardinals, decimals as
+/// "satu perpuluhan lima" / "one point five".
+fn speak_data_value(value: &str, language: &str) -> String {
+    let cleaned = value.replace(',', ".");
+    if let Some((whole, frac)) = cleaned.split_once('.') {
+        let joiner = if language == "en" { "point" } else { "perpuluhan" };
+        let digits = frac
+            .chars()
+            .map(|d| cardinal_for(d.to_digit(10).unwrap_or(0) as u128, language))
+            .collect::<Vec<_>>()
+            .join(" ");
+        return format!(
+            "{} {joiner} {digits}",
+            cardinal_for(whole.parse().unwrap_or(0), language)
+        );
+    }
+    cardinal_for(cleaned.parse().unwrap_or(0), language)
+}
+
+/// Case-sensitive data units: lowercase b is bits, capital B is bytes.
+/// "Mbps" -> "megabit sesaat" / "megabits per second"; "TB" ->
+/// "terabyte" / "terabytes". Longest alternatives first.
+static RE_DATA_UNIT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?<![A-Za-z0-9])(\d+(?:[.,]\d+)?) ?(kbps|Kbps|kb/s|Mbps|mbps|mb/s|Gbps|gbps|gb/s|Tbps|tbps|tb/s|KB/s|kB/s|MB/s|mB/s|GB/s|gB/s|TB/s|tB/s|KB|kB|MB|GB|TB)(?![A-Za-z0-9/])",
+    )
+    .unwrap()
+});
+
+fn data_unit_words(unit: &str, language: &str) -> String {
+    let prefix = match unit.as_bytes()[0] {
+        b'k' | b'K' => "kilo",
+        b'm' | b'M' => "mega",
+        b'g' | b'G' => "giga",
+        _ => "tera",
+    };
+    let (noun, per_second) = match &unit[1..] {
+        "bps" | "b/s" => ("bit", true),
+        "B/s" => ("byte", true),
+        _ => ("byte", false),
+    };
+    match (language, per_second) {
+        ("en", true) => format!("{prefix}{noun}s per second"),
+        ("en", false) => format!("{prefix}{noun}s"),
+        (_, true) => format!("{prefix}{noun} sesaat"),
+        (_, false) => format!("{prefix}{noun}"),
+    }
+}
+
+pub fn normalize_data_units(text: &str, language: &str) -> String {
+    RE_DATA_UNIT
+        .replace_all(text, |c: &fancy_regex::Captures<str>| {
+            format!(
+                "{} {}",
+                speak_data_value(&c[1], language),
+                data_unit_words(&c[2], language)
+            )
+        })
+        .into_owned()
 }
 
 // --- spoken converters for shared-feature entities -------------------------
@@ -138,7 +240,16 @@ pub fn spoken_temperature(text: &str, language: &str) -> String {
     text.to_string()
 }
 
+/// "24/7" is the always-on idiom, not twenty-four sevenths (issue #81):
+/// "dua puluh empat tujuh" / "twenty four seven" — spaces, not the
+/// cardinal engine's hyphens.
+static RE_ALWAYS_ON: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^24\s*/\s*7$").unwrap());
+
 pub fn spoken_fraction(text: &str, language: &str) -> String {
+    if !matches!(language, "zh" | "zh_my") && RE_ALWAYS_ON.is_match(text.trim()).unwrap_or(false) {
+        let say = |n: u128| cardinal_for(n, language).replace('-', " ");
+        return format!("{} {}", say(24), say(7));
+    }
     if let Ok(Some(c)) = RE_FRACTION.captures(text) {
         let n = c.get(1).map(|m| m.as_str()).unwrap_or("0");
         let d = c.get(2).map(|m| m.as_str()).unwrap_or("0");
@@ -220,4 +331,46 @@ pub fn shared_spoken(tag: &str, text: &str, language: &str) -> Option<String> {
         "HIJRI" => spoken_hijri(text, language),
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod issue81_tests {
+    use super::{expand_mobile_generations, normalize_data_units, spoken_fraction};
+
+    #[test]
+    fn digit_capital_g_is_a_generation_not_grams() {
+        assert_eq!(expand_mobile_generations("data 5G", "ms"), "data lima G");
+        assert_eq!(expand_mobile_generations("5 G", "ms"), "lima G");
+        assert_eq!(expand_mobile_generations("data 5G", "en"), "data five G");
+        assert_eq!(expand_mobile_generations("5G/4G", "ms"), "lima G, empat G");
+        assert_eq!(expand_mobile_generations("5G/4G", "en"), "five G, four G");
+        for t in ["data 5g", "100Mbps", "64GB", "1.5GB"] {
+            assert_eq!(expand_mobile_generations(t, "ms"), t);
+        }
+    }
+
+    #[test]
+    fn data_rates_and_sizes_speak() {
+        assert_eq!(normalize_data_units("100Mbps", "ms"), "seratus megabit sesaat");
+        assert_eq!(normalize_data_units("100Mbps", "en"), "one hundred megabits per second");
+        assert_eq!(normalize_data_units("1.5TB", "ms"), "satu perpuluhan lima terabyte");
+        assert_eq!(normalize_data_units("1.5TB", "en"), "one point five terabytes");
+        assert_eq!(normalize_data_units("20MB/s", "en"), "twenty megabytes per second");
+        assert_eq!(normalize_data_units("5 GB", "en"), "five gigabytes");
+        for t in ["100km", "2kg", "RM45"] {
+            assert_eq!(normalize_data_units(t, "en"), t);
+        }
+    }
+
+    #[test]
+    fn twenty_four_seven_is_the_idiom() {
+        assert_eq!(spoken_fraction("24/7", "ms"), "dua puluh empat tujuh");
+        assert_eq!(spoken_fraction("24/7", "en"), "twenty four seven");
+    }
+
+    #[test]
+    fn real_fractions_stay_fractions() {
+        assert_eq!(spoken_fraction("3/4", "ms"), "tiga per empat");
+        assert_eq!(spoken_fraction("3/4", "en"), "three over four");
+    }
 }
