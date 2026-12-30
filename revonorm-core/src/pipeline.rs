@@ -5,7 +5,7 @@
 //! Python order (subset): currency suffix -> ussd -> negative sign ->
 //! [entity extraction: python-only for now] -> pronunciation mappings ->
 //! [number normalization inside the language pass] -> special chars ->
-//! exclamation drop.
+//! exclamation drop (feature "exclamation", disable to keep "!").
 //!
 //! Differences from Python (documented, not ported yet): entity extraction,
 //! pronunciation profile layers, URL/email speech. They land in later
@@ -184,7 +184,7 @@ pub fn normalize_with(
     // Step 6b (python): acronym expansion (letter-period, hyphen split,
     // uppercase runs) — after the language normalizer.
     let out = if options.is_enabled("acronyms") {
-        crate::normalize_en::replace_letter_period_sequences(&out)
+        crate::normalize_en::replace_letter_period_sequences(&out, &code)
     } else {
         out
     };
@@ -198,29 +198,99 @@ pub fn normalize_with(
     // decision matter here.
     out = crate::entities::restore_gated(&out, &entities, &code, options);
 
-    // Special chars: spell out symbols from the pack table.
+    // Special chars: spell out symbols from the pack table. Multi-char
+    // entries run first so "C#" -> "C sharp" wins over the bare "#" -> "hash".
     let out = if options.is_enabled("special_chars") {
         let mut o = out;
+        for (sym, spoken) in &pack.symbol_words_multi {
+            o = o.replace(sym, &format!(" {spoken} "));
+        }
         for (ch, spoken) in &pack.symbol_words {
             o = o.replace(
                 &ch.to_string(),
                 &format!(" {spoken} "),
             );
         }
-        for (sym, spoken) in &pack.symbol_words_multi {
-            o = o.replace(sym, &format!(" {spoken} "));
-        }
         o
     } else {
         out
     };
 
-    // Exclamation drop where the pack opts in.
-    let out = if pack.drops_exclamation {
+    // Exclamation drop where the pack opts in. Disable with the
+    // "exclamation" feature to keep "!" for emphasis-aware TTS.
+    let out = if pack.drops_exclamation && options.is_enabled("exclamation") {
         RE_EXCLAIM.replace_all(&out, "").into_owned()
     } else {
         out
     };
 
     Ok(RE_MULTI_SPACES.replace_all(out.trim(), " ").into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{normalize_default, normalize_with};
+    use crate::options::Options;
+
+    /// The issue #82 contract rows: code names, letter+digit words, C#,
+    /// the reduplication hyphen, and the default exclamation drop.
+    #[test]
+    fn ms_issue_82_rows() {
+        let cases = [
+            ("find_prime_sum", "find prime sum"),
+            ("PROJECT_SECRET", "project secret"),
+            ("PROJECT SECRET", "project secret"),
+            ("userProfile", "user Profile"),
+            ("/api/v1/status", "slash api slash V satu slash status"),
+            ("base64", "base enam puluh empat"),
+            ("f1-score", "F satu score"),
+            ("C#", "C sharp"),
+            ("sama-sama", "sama-sama"),
+            ("Hai! Siap.", "Hai Siap."),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(
+                normalize_default(input, "ms").unwrap(),
+                expected,
+                "input: {input}"
+            );
+        }
+    }
+
+    /// Disabling the "exclamation" feature keeps "!" in the output.
+    #[test]
+    fn exclamation_feature_keeps_bang() {
+        let opts = Options::parse(r#"{"disable":["exclamation"]}"#).unwrap();
+        assert_eq!(
+            normalize_with("Hai! Siap.", "ms", &opts).unwrap(),
+            "Hai! Siap."
+        );
+        // default still drops it
+        assert_eq!(normalize_default("Hai! Siap.", "ms").unwrap(), "Hai Siap.");
+    }
+
+    /// Neighbouring shapes that must not move.
+    #[test]
+    fn ms_pinned_neighbours() {
+        let cases = [
+            // single letter + digits still reads as a code
+            ("T202", "T dua kosong dua"),
+            // romanized Arabic keeps its join
+            ("InsyaAllah, esok jumpa.", "InsyaAllah, esok jumpa."),
+            // single-vowel caps keep the J-son shape; two-vowel caps lowercase
+            ("Fail JSON", "Fail J son"),
+            // reduplication keeps the hyphen, other hyphens still split
+            ("jalan-jalan", "jalan-jalan"),
+            ("check-in", "check in"),
+            // ussd hash and bare hash are untouched by the C# rule
+            ("dial *120# now", "dial star satu dua kosong hash now"),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(
+                normalize_default(input, "ms").unwrap(),
+                expected,
+                "input: {input}"
+            );
+        }
+    }
 }

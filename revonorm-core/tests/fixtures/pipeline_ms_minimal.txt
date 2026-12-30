@@ -23,17 +23,17 @@ John & Jane	John & Jane
 Important * note	Important * note
 Pasti!	Pasti
 Wow!!! Bagus	Wow Bagus
-Guna 5km dan 2kg	Guna lima K M dan dua K G
+Guna 5km dan 2kg	Guna lima km dan dua kg
 Separuh daripada 3/4 bahagian	Separuh daripada tiga/empat bahagian
-10x ganda	satu kosong X ganda
-Suhu 25C hari ini	Suhu dua lima C hari ini
-1433H	satu empat tiga tiga H
-10HB setiap tahun	satu kosong H B setiap tahun
+10x ganda	sepuluh X ganda
+Suhu 25C hari ini	Suhu dua puluh lima C hari ini
+1433H	seribu empat ratus tiga puluh tiga H
+10HB setiap tahun	sepuluh HB setiap tahun
 Berat 10.5 kg	Berat sepuluh perpuluhan lima kg
 Hubungi 012-345 6789 sekarang	Hubungi kosong satu dua, tiga empat lima, enam tujuh lapan sembilan sekarang
 Lihat www.example.com/page/2/3	Lihat w w w dot example dot com slash page slash dua slash tiga
 Kos USD50 dan EUR30	Kos lima puluh dollar dan tiga puluh euro
-No. 12, Jalan SS2/72, Petaling Jaya	No. dua belas, Jalan S S dua/tujuh puluh dua, Petaling Jaya
+No. 12, Jalan SS2/72, Petaling Jaya	No. dua belas, Jalan SS dua/tujuh puluh dua, Petaling Jaya
 betuiii sekali	betuiii sekali
 dial *120# now	dial star satu dua kosong hash now
 Exit 5 please	Exit lima please
@@ -52,3 +52,13 @@ tarikh 15-08-2025	tarikh lima belas Ogos dua ribu dua puluh lima
 IC sembilan kosong kosong satu kosong satu satu empat lima enam tujuh lapan	IC sembilan kosong kosong satu kosong satu, satu empat, lima enam tujuh lapan
 Hubungi kosong satu dua tiga empat lima enam tujuh lapan sembilan ya	Hubungi kosong satu dua, tiga empat lima, enam tujuh lapan sembilan ya
 pi tiga perpuluhan satu empat satu lima sembilan dua enam	pi tiga perpuluhan satu empat satu lima sembilan dua enam
+find_prime_sum	find prime sum
+PROJECT_SECRET	PROJECT SECRET
+PROJECT SECRET	PROJECT SECRET
+userProfile	user Profile
+/api/v1/status	/api/V satu/status
+base64	base enam puluh empat
+f1-score	F satu score
+C#	C#
+sama-sama	sama-sama
+Hai! Siap.	Hai Siap.

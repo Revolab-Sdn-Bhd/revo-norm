@@ -295,7 +295,10 @@ pub fn expand_acronym(acronym: &str) -> String {
     let has_consonants = acronym
         .chars()
         .any(|c| !is_vowel(c) && !c.eq_ignore_ascii_case(&'y'));
-    if len >= 4 && (0.3..=0.6).contains(&vowel_ratio) && has_consonants {
+    // two or more vowels at this length means a word typed in caps
+    // ("PROJECT" -> "project"), not an acronym; single-vowel runs like
+    // JSON/JPEG keep the "J son" shape below
+    if len >= 4 && vowel_count >= 2 && vowel_ratio <= 0.6 && has_consonants {
         return acronym.to_lowercase();
     }
     let rest: Vec<char> = acronym.chars().skip(1).collect::<Vec<_>>();
@@ -313,17 +316,42 @@ pub fn expand_acronym(acronym: &str) -> String {
     acronym.chars().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")
 }
 
+static RE_HYPHEN_COMPOUND: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?<![A-Za-z])[A-Za-z]+(?:-[A-Za-z]+)+(?![A-Za-z])").unwrap());
+
+/// Hyphens between letters become spaces, except Malay reduplication
+/// ("sama-sama"), which keeps its hyphen: the kata ganda reads as one word
+/// and the hyphen carries the doubling.
+fn split_letter_hyphens(text: &str, language: &str) -> String {
+    RE_HYPHEN_COMPOUND
+        .replace_all(text, |c: &fancy_regex::Captures<str>| {
+            let parts: Vec<&str> = c[0].split('-').collect();
+            let mut out = String::from(parts[0]);
+            let mut prev = parts[0];
+            for part in &parts[1..] {
+                if language == "ms" && part.eq_ignore_ascii_case(prev) {
+                    out.push('-');
+                } else {
+                    out.push(' ');
+                }
+                out.push_str(part);
+                prev = part;
+            }
+            out
+        })
+        .into_owned()
+}
+
 /// python replace_letter_period_sequences: I.B.M. -> I B M, letter-hyphen
 /// -> space, then acronym expansion for 2-10 letter uppercase runs.
-pub fn replace_letter_period_sequences(text: &str) -> String {
+pub fn replace_letter_period_sequences(text: &str, language: &str) -> String {
     let re_periods = fancy_regex::Regex::new(r"\b(?:[A-Za-z]\.){2,}\.?").unwrap();
     let t = re_periods
         .replace_all(text, |c: &fancy_regex::Captures<str>| {
             c[0].trim_end_matches('.').replace('.', " ")
         })
         .into_owned();
-    let re_hyphen = fancy_regex::Regex::new(r"(?<=[A-Za-z])-(?=[A-Za-z])").unwrap();
-    let t = re_hyphen.replace_all(&t, " ").into_owned();
+    let t = split_letter_hyphens(&t, language);
     let re_acr = fancy_regex::Regex::new(r"\b[A-Z]{2,10}\b").unwrap();
     re_acr
         .replace_all(&t, |c: &fancy_regex::Captures<str>| expand_acronym(&c[0]))

@@ -107,6 +107,10 @@ static RE_ADJACENT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?<!\S)(\d+(?:\s+\d+)+)(?=[\s.,!?]|$)").unwrap());
 static RE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b\d+\b").unwrap());
 static RE_ALNUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[\w-]+\b").unwrap());
+static RE_UNDERSCORE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?<=[A-Za-z0-9])_(?=[A-Za-z0-9])").unwrap());
+static RE_CAMEL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[a-z]{2}(?=[A-Z][a-z])").unwrap());
 
 fn parse_num(s: &str) -> u128 {
     s.replace(',', "").parse().unwrap_or(0)
@@ -274,9 +278,51 @@ fn normalize_percent_decimal(text: &str) -> String {
     .into_owned()
 }
 
-/// mixed-alnum tokens: v2.3.1, INV1234, Beta 2.0 -> spelled pieces.
-/// Faithful to normalize_mixed_alnum incl. its "perpuluhan" joiner and
-/// uppercase pass-through for letters.
+/// Speak the digit run of a code token. After a single letter (T202) the
+/// digits read one by one, like a code. After a word (base64) the run reads
+/// as a number. Long runs always go digit by digit, matching bare numbers.
+fn speak_digit_run(digits: &str, after_single_letter: bool) -> String {
+    if after_single_letter || digits.len() > 4 {
+        digits
+            .chars()
+            .map(|d| to_cardinal(d.to_digit(10).unwrap_or(0) as u128))
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        to_cardinal(parse_num(digits))
+    }
+}
+
+/// One run inside a code token: letters, digits, or a separator.
+enum TokenSeg {
+    Letters(String),
+    Digits(String),
+    Sep,
+}
+
+/// Split lower->Upper boundaries in code names so each word reaches TTS on
+/// its own ("userProfile" -> "user Profile"). Boundaries before "Allah" are
+/// kept joined: romanized Arabic terms (InsyaAllah, MasyaAllah) read as one
+/// word.
+fn split_camel_case(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut last = 0usize;
+    for m in RE_CAMEL.find_iter(text).flatten() {
+        if text[m.end()..].starts_with("Allah") {
+            continue;
+        }
+        out.push_str(&text[last..m.end()]);
+        out.push(' ');
+        last = m.end();
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
+/// mixed-alnum tokens: v2.3.1, Beta 2.0 -> spelled pieces with the
+/// "perpuluhan" joiner; dotless code tokens keep letter runs as written and
+/// speak digit runs as numbers ("base64" -> "base enam puluh empat",
+/// "T202" -> "T dua kosong dua", "f1-score" -> "F satu score").
 fn normalize_mixed_alnum(token: &str) -> String {
     let only_digits_dashes = token
         .replace('-', "")
@@ -316,17 +362,53 @@ fn normalize_mixed_alnum(token: &str) -> String {
         }
         return out.join(" ");
     }
-    token
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .map(digit_word_upper)
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut segs: Vec<TokenSeg> = Vec::new();
+    for ch in token.chars() {
+        let seg = if ch.is_alphabetic() {
+            TokenSeg::Letters(ch.to_string())
+        } else if ch.is_ascii_digit() {
+            TokenSeg::Digits(ch.to_string())
+        } else {
+            TokenSeg::Sep
+        };
+        match (segs.last_mut(), &seg) {
+            (Some(TokenSeg::Letters(prev)), TokenSeg::Letters(c)) => prev.push_str(c),
+            (Some(TokenSeg::Digits(prev)), TokenSeg::Digits(c)) => prev.push_str(c),
+            _ => segs.push(seg),
+        }
+    }
+    let mut out: Vec<String> = Vec::new();
+    // True while the previous segment was a single letter and no separator
+    // has followed (the "T202" code shape).
+    let mut after_single_letter = false;
+    for seg in &segs {
+        match seg {
+            TokenSeg::Letters(w) => {
+                after_single_letter = w.chars().count() == 1;
+                if after_single_letter {
+                    out.push(w.to_uppercase());
+                } else {
+                    out.push(w.clone());
+                }
+            }
+            TokenSeg::Digits(d) => {
+                out.push(speak_digit_run(d, after_single_letter));
+                after_single_letter = false;
+            }
+            TokenSeg::Sep => after_single_letter = false,
+        }
+    }
+    out.join(" ")
 }
 
 /// Full pipeline, same order as python normalize_malay.
 pub fn normalize_malay(text: &str) -> String {
-    let t = expand_k_suffix(text);
+    // code-name separators: snake_case underscores and camelCase boundaries
+    // become spaces so the words reach TTS one by one ("find_prime_sum" ->
+    // "find prime sum"); digit-group separators like 1_000 re-join below.
+    let t = RE_UNDERSCORE.replace_all(text, " ").into_owned();
+    let t = split_camel_case(&t);
+    let t = expand_k_suffix(&t);
     let t = normalize_dates(&t);
     let t = normalize_currency(&t);
     let t = normalize_times(&t);

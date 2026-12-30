@@ -45,6 +45,9 @@ CASES = {
         "IC sembilan kosong kosong satu kosong satu satu empat lima enam tujuh lapan",
         "Hubungi kosong satu dua tiga empat lima enam tujuh lapan sembilan ya",
         "pi tiga perpuluhan satu empat satu lima sembilan dua enam",
+        # issue #82: code names, letter+digit words, C#, reduplication hyphen
+        "find_prime_sum", "PROJECT_SECRET", "PROJECT SECRET", "userProfile",
+        "/api/v1/status", "base64", "f1-score", "C#", "sama-sama", "Hai! Siap.",
     ],
     "id": [
         "Harga Rp1.500.000 saja", "Saldo Rp5.670,23 hari ini",
